@@ -4,7 +4,9 @@
 Usage : python3 -I prospection/fetch_prospects.py [DEPARTEMENT ...] [--out prospects.json]
 Par défaut : 95 (Val-d'Oise). Les entreprises qui s'opposent à la prospection commerciale sont exclues.
 """
+import hashlib
 import json
+import os
 import sys
 import time
 import urllib.parse
@@ -40,17 +42,30 @@ METIERS = {
 PER_PAGE = 25
 
 
+CACHE = os.environ.get("PROSPECTS_CACHE", ".cache-prospects")
+
+
 def get(params):
+    """Requête avec cache disque (relancer le script reprend là où il s'est arrêté)."""
     url = API + "?" + urllib.parse.urlencode(params)
-    for attempt in range(8):
+    path = os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest() + ".json")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    for attempt in range(30):
         try:
             with urllib.request.urlopen(url, timeout=40) as r:
-                return json.load(r)
+                d = json.load(r)
+            os.makedirs(CACHE, exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(d, f)
+            time.sleep(0.2)  # limite de l'API : 7 requêtes par seconde
+            return d
         except Exception as e:  # coupures réseau, 429
-            wait = 2 + attempt * 3
+            wait = min(2 + attempt * 2, 30)
             print(f"  nouvel essai dans {wait} s ({e})", file=sys.stderr)
             time.sleep(wait)
-    raise RuntimeError("API injoignable : " + url)
+    raise RuntimeError("API injoignable, relancer le script pour reprendre : " + url)
 
 
 def row(r, dep, naf):
@@ -120,7 +135,6 @@ def main():
                         continue
                     found.setdefault(r["siren"], row(r, dep, naf))
                 page += 1
-                time.sleep(0.2)  # limite de l'API : 7 requêtes par seconde
             print(f"{dep} {naf} {METIERS[naf]} : {d.get('total_results')} résultats, total {len(found)}",
                   file=sys.stderr)
     with open(out, "w", encoding="utf-8") as f:
