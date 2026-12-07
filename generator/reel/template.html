@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pegasus Assurances - Reel</title>
+<!--
+  Modèle de Reel animé (1080 x 1920). Il est piloté par make_reels.py :
+  window.setup(post) met en page un post {tag, headline, sub, cta, note},
+  window.renderFrame(t) dessine l'image à l'instant t (en secondes).
+  Deux mises en page, choisies selon le titre :
+   - "hero"  : le titre contient un chiffre clé (ex. 71 153, 48 %, 3,4 %, 30 jours) -> affiché en grand, avec compteur ;
+   - "texte" : pas de chiffre clé -> le titre est affiché en grand, les chiffres éventuels en or.
+-->
+<style>
+@font-face{font-family:"PDisp";src:url("assets/disp.otf");}
+@font-face{font-family:"PBold";src:url("assets/bold.otf");}
+@font-face{font-family:"PSemi";src:url("assets/semi.otf");}
+@font-face{font-family:"PMed";src:url("assets/med.otf");}
+@font-face{font-family:"PReg";src:url("assets/reg.otf");}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fcf9f3}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:linear-gradient(180deg,#fcf9f3 0%,#f2ecdf 100%)}
+.abs{position:absolute}
+#glow{left:290px;top:-70px;width:1000px;height:1000px;border-radius:50%;background:radial-gradient(circle,rgba(226,184,80,.34) 0%,rgba(226,184,80,0) 62%);opacity:0}
+#grain{left:0;top:0;width:1080px;height:1920px;opacity:.55}
+#bar{left:0;top:0;height:14px;width:0;background:#c9a24b}
+#arcs,#swoosh{left:0;top:0;width:1080px;height:1920px}
+#medal{left:550px;top:190px;width:480px;height:480px;opacity:0}
+#pill{left:72px;top:290px;height:76px;padding:0 34px;border-radius:38px;background:#0e1f3f;color:#e8c874;font:36px/76px PSemi;letter-spacing:2px;white-space:nowrap;opacity:0}
+#pre{left:72px;top:560px;width:540px;font:60px/66px PDisp;color:#0e1f3f;display:none}
+#num{left:72px;top:640px;font:200px/200px PDisp;white-space:nowrap;transform-origin:left center;opacity:0;display:none;
+  color:transparent;-webkit-background-clip:text;background-clip:text;
+  background-image:linear-gradient(105deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.92) 50%,rgba(255,255,255,0) 60%),linear-gradient(180deg,#dcb85c 0%,#b8862b 52%,#98691a 100%);
+  background-size:260% 100%,100% 100%;background-repeat:no-repeat;background-position:0% 0,0 0}
+#head{left:72px;top:856px;width:860px;font:68px/74px PDisp;color:#0e1f3f;text-wrap:balance}
+#pre span,#head span,#sub span{position:relative;opacity:0;top:0;white-space:nowrap}
+#rule{left:72px;top:1026px;height:8px;width:0;border-radius:4px;background:#c9a24b}
+#sub{left:72px;top:1066px;width:860px;font:40px/52px PMed;color:#34405c;text-wrap:balance}
+#cta{left:72px;top:1268px;width:860px;height:250px;border-radius:30px;overflow:hidden;opacity:0;
+  background:linear-gradient(180deg,#1c3260 0%,#0b1834 100%);box-shadow:0 14px 40px rgba(14,31,63,.30)}
+#ctaText{left:48px;top:34px;font:48px/60px PBold;color:#e8c874;white-space:nowrap;opacity:0}
+#ctaLine{left:48px;top:132px;height:3px;width:0;background:rgba(255,255,255,.28)}
+#site{left:48px;top:164px;font:40px/52px PSemi;color:#fff;white-space:nowrap;opacity:0}
+#phone{right:48px;top:162px;font:44px/52px PBold;color:#e8c874;white-space:nowrap;opacity:0}
+#sheen{left:0;top:-20px;width:240px;height:290px;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.20),rgba(255,255,255,0));transform:translateX(-400px) skewX(-18deg)}
+#note{left:72px;top:1540px;font:26px/32px PReg;color:#767e92;white-space:nowrap;opacity:0}
+.sp{left:0;top:0;border-radius:50%;background:radial-gradient(circle,rgba(226,184,80,.95) 0%,rgba(226,184,80,0) 70%);opacity:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="glow" class="abs"></div>
+  <div id="grain" class="abs"></div>
+  <svg id="arcs" class="abs" viewBox="0 0 1080 1920"></svg>
+  <svg id="swoosh" class="abs" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="sg" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#c9a24b" stop-opacity="0"/>
+        <stop offset=".45" stop-color="#c9a24b" stop-opacity=".95"/>
+        <stop offset="1" stop-color="#c9a24b" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path id="sw1" d="M -60 1850 C 300 1805, 720 1865, 1140 1815" fill="none" stroke="url(#sg)" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+  <div id="sparks"></div>
+  <canvas id="medal" class="abs"></canvas>
+  <div id="bar" class="abs"></div>
+  <div id="pill" class="abs"></div>
+  <div id="pre" class="abs"></div>
+  <div id="num" class="abs"><span id="numv"></span><span id="numu"></span></div>
+  <div id="head" class="abs"></div>
+  <div id="rule" class="abs"></div>
+  <div id="sub" class="abs"></div>
+  <div id="cta" class="abs">
+    <div id="ctaText" class="abs"></div>
+    <div id="ctaLine" class="abs"></div>
+    <div id="site" class="abs"></div>
+    <div id="phone" class="abs"></div>
+    <div id="sheen" class="abs"></div>
+  </div>
+  <div id="note" class="abs"></div>
+</div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const NB = ' ';
+const GOLD = '#ac7e1e';
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const eOut3 = x => 1 - Math.pow(1 - x, 3);
+const eInOut3 = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eBack = (x, s = 1.70158) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+const lerp = (a, b, k) => a + (b - a) * k;
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// ---------- typographie française (même logique que make_visuals.py)
+function typo(s) {
+  return String(s).replace(/'/g, '’')
+    .replace(/ ([?!:;%€»])/g, NB + '$1')
+    .replace(/(«) /g, '$1' + NB)
+    .replace(/(\d) (ans?|jours?|mois|M€|Md€)\b/g, '$1' + NB + '$2')
+    .replace(/(\d) (?=\d{3}(?!\d))/g, '$1' + NB);
+}
+// nombre (avec milliers, décimales, unité éventuelle) : après typo(), les séparateurs sont des espaces insécables
+const NUMRE = new RegExp('[+\\u2212-]?\\d+(?:\\u00a0\\d{3})*(?:,\\d+)?(?:\\u00a0?[%€]|\\u00a0(?:ans?|jours?|mois)\\b)?', 'g');
+function qualify(tok) {
+  const m = /^([+−-]?)(\d+(?: \d{3})*)(?:,(\d+))?(.*)$/.exec(tok);
+  if (!m) return null;
+  const digits = m[2].replace(/ /g, ''), dec = m[3] || '', unit = m[4] || '';
+  const v = parseFloat(digits + (dec ? '.' + dec : ''));
+  if (!unit && !dec && /^\d{4}$/.test(digits) && v >= 1900 && v <= 2100) return null;   // une année : pas de compteur
+  const pct = /[%€]/.test(unit);
+  if (!(pct || dec || v >= 10)) return null;                                             // « 1 an », « 3 » : pas un chiffre clé
+  const wordUnit = unit && !pct;
+  return { sign: m[1], v, dd: dec.length, unit, wordUnit };
+}
+function fmtNum(x, dd) {
+  const s = dd ? x.toFixed(dd).replace('.', ',') : String(Math.round(x));
+  const [i, d] = s.split(',');
+  const ig = i.replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+  return d !== undefined ? ig + ',' + d : ig;
+}
+function splitGold(text) {
+  const segs = []; let last = 0;
+  for (const m of text.matchAll(NUMRE)) {
+    if (m.index > last) segs.push({ t: text.slice(last, m.index), g: false });
+    segs.push({ t: m[0], g: true }); last = m.index + m[0].length;
+  }
+  if (last < text.length) segs.push({ t: text.slice(last), g: false });
+  return segs;
+}
+function fillWords(el, text, gold) {
+  el.innerHTML = '';
+  const out = [];
+  (gold ? splitGold(text) : [{ t: text, g: false }]).forEach(seg => {
+    const parts = seg.t.split(' ');
+    parts.forEach((p, i) => {
+      if (p !== '') { const s = document.createElement('span'); s.textContent = p; if (seg.g) s.style.color = GOLD; el.appendChild(s); out.push(s); }
+      if (i < parts.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+  });
+  return out;
+}
+function assignLines(words) {
+  const tops = words.map(w => Math.round(w.getBoundingClientRect().top / 8));
+  const uniq = [...new Set(tops)].sort((a, b) => a - b);
+  words.forEach((w, i) => { w._line = uniq.indexOf(tops[i]); });
+}
+const lineCount = el => el.innerHTML === '' ? 0 : Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+const boxH = el => el.innerHTML === '' ? 0 : el.getBoundingClientRect().height;
+function fitW(el, maxW, minSize) {
+  let s = parseFloat(getComputedStyle(el).fontSize);
+  while (el.getBoundingClientRect().width > maxW && s > minSize) { s -= 1; el.style.fontSize = s + 'px'; }
+  return el.getBoundingClientRect().width <= maxW + 0.5;
+}
+
+// ---------- grain statique (évite les bandes de dégradé après compression vidéo)
+{
+  const r = rng(11), c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), im = g.createImageData(256, 256);
+  for (let i = 0; i < 256 * 256; i++) { const v = (r() * 255) | 0; im.data[i * 4] = v; im.data[i * 4 + 1] = v; im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 14; }
+  g.putImageData(im, 0, 0); $('grain').style.backgroundImage = `url(${c.toDataURL()})`; $('grain').style.backgroundSize = '256px';
+}
+
+// ---------- arcs dorés autour de la médaille
+const CX = 790, CY = 430, radii = [190, 250, 310, 370], arcEls = [];
+radii.forEach(rad => {
+  const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  c.setAttribute('cx', CX); c.setAttribute('cy', CY); c.setAttribute('r', rad);
+  c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#c9a24b'); c.setAttribute('stroke-width', 2);
+  c.style.transformOrigin = `${CX}px ${CY}px`; c.style.opacity = 0; $('arcs').appendChild(c); arcEls.push(c);
+});
+$('sw1').setAttribute('pathLength', '1'); $('sw1').style.strokeDasharray = '1'; $('sw1').style.strokeDashoffset = '1';
+
+// ---------- particules dorées
+const sparks = [], rs = rng(7);
+for (let i = 0; i < 18; i++) {
+  const el = document.createElement('div'); el.className = 'sp abs';
+  const size = 6 + rs() * 10; el.style.width = el.style.height = size + 'px';
+  $('sparks').appendChild(el);
+  sparks.push({ el, x: 72 + rs() * 900, y0: 250 + rs() * 1300, v: 16 + rs() * 26, ph: rs() });
+}
+
+// ---------- médaille 3D (Three.js)
+const canvas = $('medal');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(2); renderer.setSize(480, 480, false);
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 30); camera.position.set(0, 0, 5.6);
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-2.5, 3.5, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffe0a0, 0.9); rim.position.set(3, 1, -2.5); scene.add(rim);
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+
+const img = new Image(); img.src = 'assets/logo.png'; await img.decode();
+function faceTexture() {
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+  // le point (410, 280) du logo = centre du cercle qui englobe le cheval, les ailes et le texte
+  const sc = 0.82 * S / img.width;
+  g.drawImage(img, S / 2 - 410 * sc, S / 2 - 280 * sc, img.width * sc, img.height * sc);
+  g.strokeStyle = '#c9a24b'; g.lineWidth = 7; g.beginPath(); g.arc(S / 2, S / 2, S * 0.482, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 2.5; g.beginPath(); g.arc(S / 2, S / 2, S * 0.462, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const gold = new THREE.MeshStandardMaterial({ color: 0xdcb04a, metalness: 1, roughness: 0.2, envMapIntensity: 1.4 });
+const goldDark = new THREE.MeshStandardMaterial({ color: 0xa87a24, metalness: 1, roughness: 0.34, envMapIntensity: 1.1 });
+const faceTex = faceTexture();
+const face = new THREE.MeshPhysicalMaterial({ map: faceTex, emissive: 0xffffff, emissiveMap: faceTex, emissiveIntensity: 0.55,
+  roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 0.55 });
+const medal = new THREE.Group();
+medal.add(new THREE.Mesh(new THREE.CylinderGeometry(0.99, 0.99, 0.20, 160, 1, false).rotateX(Math.PI / 2), gold));
+const bez = new THREE.TorusGeometry(0.93, 0.07, 32, 200);
+const bf = new THREE.Mesh(bez, gold); bf.position.z = 0.10; medal.add(bf);
+const bb = new THREE.Mesh(bez, gold); bb.position.z = -0.10; medal.add(bb);
+const fg = new THREE.CircleGeometry(0.88, 128);
+const ff = new THREE.Mesh(fg, face); ff.position.z = 0.108; medal.add(ff);
+const fb = new THREE.Mesh(fg, face); fb.rotation.y = Math.PI; fb.position.z = -0.108; medal.add(fb);
+const ig = new THREE.TorusGeometry(0.885, 0.012, 16, 200);
+const i1 = new THREE.Mesh(ig, goldDark); i1.position.z = 0.112; medal.add(i1);
+const i2 = new THREE.Mesh(ig, goldDark); i2.position.z = -0.112; medal.add(i2);
+scene.add(medal);
+
+await Promise.all(['200px PDisp', '36px PSemi', '48px PBold', '40px PMed', '26px PReg'].map(f => document.fonts.load(f)));
+await document.fonts.ready;
+
+// ---------- mise en page d'un post
+let S = null;
+const TOP = 640, BOTTOM = 1232;       // zone de flux : sous la médaille, au-dessus de l'encadré d'appel à l'action
+
+window.setup = async function (post) {
+  await document.fonts.ready;
+  const warn = [];
+  const tag = typo(post.tag || '').toUpperCase();
+  const headT = typo(post.headline || '').trim();
+  const subT = typo(post.sub || '').trim();
+  const ctaT = typo(post.cta || '').trim();
+  const noteT = typo(post.note || '').trim();
+
+  for (const id of ['pre', 'head', 'sub']) $(id).innerHTML = '';
+  for (const id of ['pill', 'num', 'numv', 'numu', 'pre', 'head', 'sub', 'ctaText', 'site', 'phone', 'note']) { $(id).style.fontSize = ''; if (id !== 'pill') $(id).style.lineHeight = ''; }
+  $('num').style.display = 'none'; $('pre').style.display = 'none'; $('numv').textContent = ''; $('numu').textContent = '';
+
+  // étiquette de la cible : doit rester à gauche de la médaille
+  $('pill').textContent = tag;
+  let ps = 36; $('pill').style.fontSize = ps + 'px';
+  while ($('pill').getBoundingClientRect().right > 600 && ps > 24) { ps--; $('pill').style.fontSize = ps + 'px'; }
+  if ($('pill').getBoundingClientRect().right > 610) warn.push('étiquette (tag) trop longue');
+
+  // chiffre clé du titre ?
+  let hero = null, preT = '', restT = headT;
+  for (const m of headT.matchAll(NUMRE)) {
+    const q = qualify(m[0]);
+    if (q) {
+      hero = q; hero.text = m[0]; preT = headT.slice(0, m.index).trim();
+      const after = headT.slice(m.index + m[0].length);
+      const restart = /^[\s ]*:/.test(after);
+      restT = after.replace(/^[\s :;,.\-–—]+/, '').trim();
+      if (restart && restT) restT = restT[0].toUpperCase() + restT.slice(1);
+      break;
+    }
+  }
+  // texte placé avant le chiffre : dans la colonne de gauche, à côté de la médaille (2 lignes maximum)
+  let preWords = [], preSize = 60;
+  if (hero && preT) {
+    $('pre').style.display = 'block';
+    preWords = fillWords($('pre'), preT, true);
+    const setPre = s => { $('pre').style.fontSize = s + 'px'; $('pre').style.lineHeight = (s * 1.1).toFixed(1) + 'px'; };
+    setPre(preSize);
+    while (lineCount($('pre')) > 2 && preSize > 46) { preSize -= 2; setPre(preSize); }
+    if (lineCount($('pre')) > 2) { hero = null; preWords = []; $('pre').innerHTML = ''; $('pre').style.display = 'none'; restT = headT; }
+  }
+
+  const headWords = fillWords($('head'), hero ? restT : headT, true);
+  const subWords = fillWords($('sub'), subT, false);
+  $('ctaText').textContent = ctaT; $('site').textContent = 'pegasus-groupe.fr'; $('phone').textContent = '01 84 80 87 66'; $('note').textContent = noteT;
+  if (!fitW($('ctaText'), 764, 34)) warn.push('appel à l\'action (cta) trop long');
+  if (!fitW($('note'), 860, 20)) warn.push('mention (note) trop longue');
+
+  // chiffre clé : taille maximale qui tient en largeur
+  let heroFit = 200;
+  const setHero = s => { $('num').style.fontSize = s + 'px'; $('num').style.lineHeight = s + 'px'; $('numu').style.fontSize = (hero && hero.wordUnit ? Math.round(s * 0.42) : s) + 'px'; };
+  if (hero) {
+    $('num').style.display = 'block';
+    $('numv').textContent = hero.sign + fmtNum(hero.v, hero.dd) + (hero.wordUnit ? '' : hero.unit);
+    $('numu').textContent = hero.wordUnit ? hero.unit : '';
+    setHero(heroFit);
+    while ($('num').getBoundingClientRect().width > 860 && heroFit > 110) { heroFit -= 4; setHero(heroFit); }
+  }
+  const setHead = s => { $('head').style.fontSize = s + 'px'; $('head').style.lineHeight = (s * 1.09).toFixed(1) + 'px'; };
+  const setSub = s => { $('sub').style.fontSize = s + 'px'; $('sub').style.lineHeight = (s * 1.3).toFixed(1) + 'px'; };
+
+  // on cherche les plus grandes tailles qui tiennent dans la zone
+  const headSizes = []; for (let s = hero ? 68 : 86; s >= 52; s -= 2) headSizes.push(s);
+  const heroKs = hero ? [1, .92, .84, .76, .68] : [1];
+  let best = null;
+  search:
+  for (const hs of headSizes) {
+    setHead(hs);
+    const hl = lineCount($('head'));
+    if (hero ? hl > 3 : hl > (hs >= 70 ? 3 : 4)) continue;
+    for (const ss of [40, 38, 36, 34]) {
+      setSub(ss);
+      if (lineCount($('sub')) > 4) continue;
+      for (const hk of heroKs) {
+        const hsz = Math.round(heroFit * hk);
+        if (hero) setHero(hsz);
+        const total = (hero ? hsz + 16 : 0) + (headWords.length ? boxH($('head')) + 22 : 6) + 8 + 32 + boxH($('sub'));
+        best = { hs, ss, hsz, total };
+        if (TOP + total <= BOTTOM) break search;
+      }
+    }
+  }
+  if (!best) { best = { hs: 52, ss: 34, hsz: Math.round(heroFit * 0.68), total: 0 }; }
+  setHead(best.hs); setSub(best.ss); if (hero) setHero(best.hsz);
+  const total = (hero ? best.hsz + 16 : 0) + (headWords.length ? boxH($('head')) + 22 : 6) + 8 + 32 + boxH($('sub'));
+  if (TOP + total > BOTTOM + 8) warn.push('titre et sous-titre trop longs pour la zone (réduire le texte)');
+  const y0 = TOP + clamp((BOTTOM - (TOP + total)) / 2, 0, 50);
+  let y = y0;
+  if (hero) { $('num').style.top = y + 'px'; y += best.hsz + 16; }
+  if (headWords.length) { $('head').style.top = y + 'px'; y += boxH($('head')) + 22; } else { y += 6; }
+  $('rule').style.top = y + 'px'; y += 8 + 32;
+  $('sub').style.top = y + 'px';
+  if (hero && preWords.length) $('pre').style.top = (y0 - boxH($('pre')) - 4) + 'px';
+  assignLines(preWords); assignLines(headWords);
+  subWords.forEach((w, i) => { w._line = i; });
+
+  S = { hero, preWords, headWords, subWords };
+  window.renderFrame(0);
+  return { mode: hero ? 'chiffre clé animé' : 'titre en grand', heroSize: hero ? best.hsz : 0, headSize: best.hs, headLines: lineCount($('head')),
+           subSize: best.ss, subLines: lineCount($('sub')), flowBottom: Math.round(y0 + total), pillSize: ps, warnings: warn };
+};
+
+// ---------- une image à l'instant t (secondes)
+function animateWords(words, t, base) {
+  for (const w of words) {
+    const st = base + 0.16 * w._line, p = eOut3(prog(t, st, st + 0.7));
+    w.style.opacity = p.toFixed(3); w.style.top = (38 * (1 - p)).toFixed(1) + 'px';
+  }
+}
+window.renderFrame = function (t) {
+  if (!S) return;
+  $('bar').style.width = (1080 * eOut3(prog(t, 0, 0.6))) + 'px';
+
+  // halo + arcs + trait doré
+  const gl = prog(t, 0.1, 1.2);
+  $('glow').style.opacity = (gl * (0.85 + 0.15 * Math.sin(2 * Math.PI * t / 3.4))).toFixed(3);
+  arcEls.forEach((c, i) => {
+    const p = prog(t, 0.2 + 0.12 * i, 1.2 + 0.12 * i), base = 0.30 * (1 - 0.2 * i);
+    const sc = (0.72 + 0.28 * eOut3(p)) * (1 + 0.008 * Math.sin(2 * Math.PI * (t / 3.6 - i * 0.15)));
+    c.style.opacity = (p * base).toFixed(3); c.style.transform = `scale(${sc.toFixed(4)})`;
+  });
+  $('sw1').style.strokeDashoffset = (1 - eOut3(prog(t, 0.2, 1.8))).toFixed(4);
+
+  // médaille 3D : entrée avec un tour complet, balancement, puis un second tour
+  const mp = prog(t, 0.15, 1.0);
+  $('medal').style.opacity = clamp(mp * 3).toFixed(3);
+  const s = Math.max(0.001, eBack(mp, 1.3));
+  const intro = eOut3(prog(t, 0.15, 1.7));
+  let ry = lerp(-Math.PI * 2, 0, intro);
+  const ts = Math.max(0, t - 1.7);
+  ry += 0.5 * Math.sin(2 * Math.PI * ts / 4.4) * prog(t, 1.7, 2.4);
+  ry += Math.PI * 2 * eInOut3(prog(t, 5.9, 7.1));
+  const rx = 0.10 * Math.sin(2 * Math.PI * ts / 3.3 + 1) * prog(t, 1.7, 2.4);
+  medal.rotation.set(rx, ry, 0); medal.scale.setScalar(s);
+  medal.position.y = 0.025 * Math.sin(2 * Math.PI * t / 3.0);
+  renderer.render(scene, camera);
+
+  // étiquette
+  const pp = eOut3(prog(t, 0.5, 1.2));
+  $('pill').style.opacity = pp.toFixed(3); $('pill').style.transform = `translateX(${(-70 * (1 - pp)).toFixed(1)}px)`;
+
+  // chiffre clé : compteur, impulsion, reflet
+  if (S.hero) {
+    const h = S.hero, x = h.v * eOut3(prog(t, 0.9, 2.8));
+    $('numv').textContent = h.sign + fmtNum(x, h.dd) + (h.wordUnit ? '' : h.unit);
+    $('num').style.opacity = clamp(prog(t, 0.8, 1.1)).toFixed(3);
+    const pulse = 1 + 0.05 * Math.sin(Math.PI * prog(t, 2.7, 3.05));
+    $('num').style.transform = `scale(${pulse.toFixed(4)})`;
+    const swp = t >= 6.0 ? prog(t, 6.3, 7.15) : prog(t, 2.75, 3.6);
+    $('num').style.backgroundPosition = `${(swp * 100).toFixed(2)}% 0, 0 0`;
+  }
+
+  // titre (ligne par ligne), puis règle dorée et sous-titre mot à mot
+  animateWords(S.preWords, t, 0.9);
+  animateWords(S.headWords, t, S.hero ? 1.5 : 1.0);
+  $('rule').style.width = (140 * eOut3(prog(t, 2.7, 3.3))) + 'px';
+  S.subWords.forEach((w, i) => {
+    const p = eOut3(prog(t, 2.9 + i * 0.055, 3.25 + i * 0.055));
+    w.style.opacity = p.toFixed(3); w.style.top = (14 * (1 - p)).toFixed(1) + 'px';
+  });
+
+  // encadré d'appel à l'action
+  const cp = prog(t, 3.7, 4.5);
+  $('cta').style.opacity = clamp(cp * 2.2).toFixed(3);
+  $('cta').style.transform = `translateY(${(170 * (1 - eBack(cp, 1.15))).toFixed(1)}px)`;
+  $('ctaText').style.opacity = prog(t, 4.15, 4.6).toFixed(3);
+  $('ctaLine').style.width = (764 * eOut3(prog(t, 4.3, 4.8))) + 'px';
+  const sp2 = eOut3(prog(t, 4.5, 4.95));
+  $('site').style.opacity = sp2.toFixed(3); $('phone').style.opacity = sp2.toFixed(3);
+  $('site').style.transform = $('phone').style.transform = `translateY(${(10 * (1 - sp2)).toFixed(1)}px)`;
+  $('sheen').style.transform = `translateX(${lerp(-400, 1100, eInOut3(prog(t, 5.3, 6.2))).toFixed(1)}px) skewX(-18deg)`;
+
+  // mention de source (visible plus de 5 s)
+  $('note').style.opacity = eOut3(prog(t, 3.2, 3.8)).toFixed(3);
+
+  // particules
+  const appear = prog(t, 1.0, 2.0), R = 1300;
+  sparks.forEach(p => {
+    const u = ((((p.y0 - 250 - p.v * t) % R) + R) % R) / R;
+    const y = 250 + u * R, env = Math.sin(Math.PI * u), tw = 0.65 + 0.35 * Math.sin(2 * Math.PI * (t * 0.7 + p.ph));
+    p.el.style.opacity = (0.75 * env * tw * appear).toFixed(3);
+    p.el.style.transform = `translate(${(p.x + 14 * Math.sin(2 * Math.PI * (t / 6 + p.ph))).toFixed(1)}px,${y.toFixed(1)}px)`;
+  });
+};
+window.READY = true;
+</script>
+</body>
+</html>
