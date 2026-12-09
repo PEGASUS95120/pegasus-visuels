@@ -3,11 +3,11 @@ const {chromium}=require('playwright');const {spawn}=require('child_process');co
 const FPS=30;
 (async()=>{
   const args=process.argv.slice(2);
-  const browser=await chromium.launch();
+  const browser=await chromium.launch({args:['--allow-file-access-from-files']});
   const page=await browser.newPage({viewport:{width:1080,height:1920}});
   page.on('pageerror',e=>{console.error('ERREUR page:',e.message);process.exitCode=1;});
   await page.goto('file://'+path.join(__dirname,'scene.html'));
-  await page.evaluate(()=>document.fonts.ready);
+  await page.evaluate(()=>document.fonts.ready);await page.evaluate(()=>window.ready);
   const grab=async t=>Buffer.from((await page.evaluate(t=>{render(t);return document.getElementById('c').toDataURL('image/jpeg',0.93);},t)).split(',')[1],'base64');
   if(args[0]==='--stills'){
     fs.mkdirSync(args[1],{recursive:true});

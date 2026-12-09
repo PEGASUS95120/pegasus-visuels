@@ -1,0 +1,26 @@
+{
+ "lepen": {
+  "file": "File:Marine Le Pen 2010.jpg",
+  "url": "https://commons.wikimedia.org/wiki/File:Marine_Le_Pen_2010.jpg",
+  "license": "CC BY 3.0",
+  "artist": "Marie-Lan Nguyen"
+ },
+ "philippe": {
+  "file": "File:Édouard Philippe - 2021 (cropped).jpg",
+  "url": "https://commons.wikimedia.org/wiki/File:%C3%89douard_Philippe_-_2021_(cropped).jpg",
+  "license": "CC BY-SA 2.0",
+  "artist": "Jérémy Barande"
+ },
+ "zemmour": {
+  "file": "File:Portrait Éric Zemmour, avril 2022 cropped.jpg",
+  "url": "https://commons.wikimedia.org/wiki/File:Portrait_%C3%89ric_Zemmour,_avril_2022_cropped.jpg",
+  "license": "CC0",
+  "artist": "Anh De France"
+ },
+ "marion": {
+  "file": "File:Portrait de Marion Maréchal, avril 2022.jpg",
+  "url": "https://commons.wikimedia.org/wiki/File:Portrait_de_Marion_Mar%C3%A9chal,_avril_2022.jpg",
+  "license": "CC BY 2.0",
+  "artist": "Anh De France"
+ }
+}
