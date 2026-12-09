@@ -34,7 +34,11 @@ const KIT_TUN={shirt:'#E70013',shorts:'#ffffff',socks:'#E70013',skin:'#B47548',h
 const KIT_DEF=[
   {shirt:'#2350c8',shorts:'#14245e',socks:'#2350c8',skin:'#EBBE98',hair:'#D9A62E',boot:'#222',trim:'#bcd2ff'},
   {shirt:'#2350c8',shorts:'#14245e',socks:'#2350c8',skin:'#8A5634',hair:'#1a1a1a',boot:'#222',trim:'#bcd2ff'},
-  {shirt:'#2350c8',shorts:'#14245e',socks:'#2350c8',skin:'#D9A47C',hair:'#6b3a17',boot:'#222',trim:'#bcd2ff'}];
+  {shirt:'#2350c8',shorts:'#14245e',socks:'#2350c8',skin:'#D9A47C',hair:'#6b3a17',boot:'#222',trim:'#bcd2ff'},
+  {shirt:'#2350c8',shorts:'#14245e',socks:'#2350c8',skin:'#F1C9A5',hair:'#B5481E',boot:'#222',trim:'#bcd2ff'},
+  {shirt:'#2350c8',shorts:'#14245e',socks:'#2350c8',skin:'#6E4126',hair:'#0f0f0f',boot:'#222',trim:'#bcd2ff'},
+  {shirt:'#2350c8',shorts:'#14245e',socks:'#2350c8',skin:'#E0AE86',hair:'#2b1a0e',boot:'#222',trim:'#bcd2ff'},
+  {shirt:'#2350c8',shorts:'#14245e',socks:'#2350c8',skin:'#C48A5E',hair:'#e8e0c8',boot:'#222',trim:'#bcd2ff'}];
 const KIT_GK={shirt:'#16A34A',shorts:'#111111',socks:'#16A34A',skin:'#C98E62',hair:'#3b2210',boot:'#111',trim:'#a7f3c0',hand:'#ffffff'};
 
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.round(r*f);g=Math.round(g*f);b=Math.round(b*f);return `rgb(${r},${g},${b})`;}
@@ -349,6 +353,7 @@ function scene1(t){ // présentation
   ctx.save();ctx.translate(W/2,H*0.62);ctx.scale(z,z);ctx.translate(-W/2,-H*0.62);
   stadium(t,{});
   flag(120,560,300,200,t,1.2);
+  for(const [x,gy,sc,k] of [[930,1180,1.05,0],[1010,1215,1.15,3],[860,1250,1.25,1],[980,1300,1.35,4]]){shadow(x,gy,sc,0.25);drawPlayer(x,gy,sc,readyPose(t+k),KIT_DEF[k],{facing:-1,face:'det',wind:0.3,t});}
   shadow(540,1580,3.3);
   drawPlayer(520,1580,3.3,idlePose(t),KIT_TUN,{face:'det',wind:0.6,t});
   ball(735,1580-42,42,0.3);
@@ -435,17 +440,18 @@ function scene2(u,t){ // cases manga : crampon + regard
   });
 }
 
-const DEF=[{x:240,gy:1360,s:2.1,k:0},{x:560,gy:1520,s:2.45,k:1},{x:860,gy:1690,s:2.8,k:2}];
-const PATH=[[-320,1300],[120,1280],[260,1250],[420,1420],[560,1430],[720,1620],[860,1640],[1100,1560],[1500,1500]];
-function qAt(i){return [0.29,0.54,0.79][i];}
+const DEF=[{x:130,gy:1290,s:1.75,k:0},{x:300,gy:1710,s:2.75,k:1},{x:440,gy:1320,s:1.85,k:3},{x:570,gy:1520,s:2.3,k:2},
+  {x:720,gy:1290,s:1.75,k:4},{x:830,gy:1720,s:2.8,k:5},{x:960,gy:1480,s:2.2,k:6}];
+const PATH=[[-360,1290],[130,1260],[300,1680],[440,1290],[570,1490],[720,1260],[830,1690],[960,1450],[1450,1380]];
+function qAt(i){return (i+1)/8;}
 function scene3(u,t){ // le passage éclair
-  const T0=0.4, TD=0.28, q=(u-T0)/TD;
+  const T0=0.4, TD=0.4, q=(u-T0)/TD;
   const shake=u>T0&&u<T0+0.7?(1-(u-T0)/0.7)*16:0;
   ctx.save();ctx.translate(Math.sin(t*97)*shake,Math.cos(t*83)*shake);
   stadium(t,{horizon:1060,side:true});
   // traînées de poussière persistantes
   if(q>0){for(let i=0;i<14;i++){const qq=i/13;if(qq<q){const p=catmull(PATH,qq);dust(p[0],p[1]+10,(u-(T0+qq*TD))*0.9,70,100+i);}}}
-  const order=[0,1,2];
+  const order=DEF.map((d,i)=>i).sort((a,b)=>DEF[a].gy-DEF[b].gy);
   for(const i of order){
     const d=DEF[i], ti=T0+qAt(i)*TD, dt=u-ti;
     let spin=1,pose=readyPose(t),face='det',wind=0.4;
@@ -472,11 +478,10 @@ function scene3(u,t){ // le passage éclair
     const k=eBack(prog(u,T0,T0+0.15)), fade=1-prog(u,1.1,1.35), sh=Math.sin(t*80)*10*(1-prog(u,T0,1));
     ctx.save();ctx.globalAlpha=fade;mtext('FIIIOUUU !!',540+sh,560,150,-0.12,'#FFD400',{scale:k,outer:'#000',inner:'#E70013'});ctx.restore();
   }
-  const bs=[[1.0,'Hein ?!',0],[1.15,'Où il est ?!',1],[1.3,"J'ai rien vu !",2]];
-  for(const [st,txt,i] of bs){if(u>st){const d=DEF[i];const k=eBack(prog(u,st,st+0.12));
-    const bx=i===0?300:i===1?640:720, by=i===0?620:i===1?820:1040;
+  const bs=[[1.0,'Hein ?!',0,190,560,false],[1.1,'Il est où ?!',4,840,520,false],[1.2,'Quoi ?!',3,520,800,false],[1.3,"J'ai rien vu !",5,780,1000,true]];
+  for(const [st,txt,i,bx,by,spk] of bs){if(u>st){const d=DEF[i];const k=eBack(prog(u,st,st+0.12));
     ctx.save();ctx.translate(bx,by);ctx.scale(k,k);ctx.translate(-bx,-by);
-    bubble(bx,by,txt,48,d.x+10,d.gy-d.s*205,1,i===2);ctx.restore();}}
+    bubble(bx,by,txt,46,d.x+10,d.gy-d.s*205,1,spk);ctx.restore();}}
 }
 
 function scene4(u,t){ // le radar
@@ -540,6 +545,12 @@ function scene5(u,t){ // le but
   if(dt>0){const ang=Math.PI*5*(1-Math.exp(-dt*3));spin=Math.cos(ang);if(Math.abs(spin)<0.08)spin=0.08;pose=mixPose(gkPose(t),stunPose(t),clamp(dt*4));face='shock';wind=1.5*Math.exp(-dt*2)+0.3;}
   shadow(700,1640,3.0);
   drawPlayer(700,1640,3.0,pose,KIT_GK,{facing:-1,spin,face,wind,t});
+  for(const [gy,sc,k,x0,x1,d0] of [[1760,2.4,1,-260,120,0.55],[1880,2.7,4,-320,330,0.7]]){
+    const kk=eOut(prog(u,d0,d0+0.6)), x=lerp(x0,x1,kk), stop=kk>0.97;
+    shadow(x,gy,sc,0.3);
+    drawPlayer(x,gy,sc,stop?mixPose(idlePose(t),{thighF:0.5,kneeF:0.9,thighB:-0.1,kneeB:0.5,armF:0.6,elbowF:0.3,armB:0.5,elbowB:0.3,lean:0.7},1):runPose(u*16+k),KIT_DEF[k],{facing:1,face:'shock',wind:1,t});
+  }
+  if(u>1.0)mtext('Trop tard…',270,1170,58,-0.05,'#fff',{scale:eBack(prog(u,1.0,1.12))});
   if(hit&&u<HIT+0.25)streak([[-200,1700],[200,1500],[410,1290]],clamp((u-HIT)*6-0.6,0,1),1,70,1-prog(u,HIT,HIT+0.25));
   // confettis
   if(hit){const r=rng(77);for(let i=0;i<140;i++){const x0=r()*W, vy=200+r()*300, ph=r()*TAU, dt2=u-HIT;const y=-50+dt2*vy*2.2-r()*300;if(y>-40&&y<H){ctx.save();ctx.translate(x0+Math.sin(t*4+ph)*40,y);ctx.rotate(t*6+ph);ctx.fillStyle=i%2?'#E70013':'#fff';ctx.fillRect(-9,-5,18,10);ctx.restore();}}}
