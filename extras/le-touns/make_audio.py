@@ -1,6 +1,6 @@
 """Bruitages synthétiques (foule, souffles, impacts) : python3 make_audio.py sortie.wav"""
 import sys, wave, numpy as np
-SR=44100; DUR=11.0; n=int(SR*DUR); t=np.arange(n)/SR
+SR=44100; DUR=13.6; n=int(SR*DUR); t=np.arange(n)/SR
 rs=np.random.default_rng(3)
 def lowpass(x,a):
     y=np.empty_like(x); acc=0.0
@@ -14,7 +14,7 @@ out=np.zeros((n,2))
 # foule : bruit filtré + modulation
 crowd=lowpass(rs.standard_normal(n),0.05); crowd/=np.abs(crowd).max()
 level=0.10+0.05*np.sin(t*1.3)
-level+=0.45*env(6.95,0.15,1.6)+0.15*env(9.0,0.1,1.0)
+level+=0.45*env(6.95,0.15,1.6)+0.4*env(8.45,0.2,2.2)+0.15*env(11.6,0.1,1.2)
 level*=np.where((t>2.0)&(t<3.4),0.35,1)
 c2=lowpass(rs.standard_normal(n),0.05); c2/=np.abs(c2).max()
 out[:,0]+=crowd*level; out[:,1]+=c2*level
@@ -43,7 +43,9 @@ out[m,0]+=0.12*np.sin(2*np.pi*np.cumsum(f)/SR); out[m,1]+=0.12*np.sin(2*np.pi*np
 for i in range(4): beep(6.15+i*0.11,0.07,880,0.08)
 whoosh(6.75,0.25,0.9)                  # tir
 boom(6.95,48,1.0,0.6)                  # BUT
-ting(9.0,1800,0.2,0.8); boom(9.0,60,0.6,0.4)   # titre
+for ft in (8.45,8.75,9.1,9.45,9.8,10.2): boom(ft,90,0.25,0.12); whoosh(ft-0.25,0.25,0.12)   # feux d'artifice
+ting(8.9,2200,0.18,0.9)                # coupe qui brille
+ting(11.6,1800,0.2,0.8); boom(11.6,60,0.6,0.4)   # titre
 fade=np.clip((DUR-t)/0.4,0,1); out*=fade[:,None]
 out/=max(1.0,np.abs(out).max()/0.9)
 with wave.open(sys.argv[1],'wb') as w:
