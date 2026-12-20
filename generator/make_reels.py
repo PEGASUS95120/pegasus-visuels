@@ -89,7 +89,10 @@ def festive(post, stem, force):
     if force is not None:
         return force
     if "noel" in post:
-        return bool(post["noel"])
+        v = post["noel"]
+        if isinstance(v, str):  # "false" / "non" ne doivent pas être lus comme vrai
+            return v.strip().lower() in ("1", "true", "vrai", "oui", "yes")
+        return bool(v)
     try:
         d = datetime.date.fromisoformat(stem[:10])
     except ValueError:
