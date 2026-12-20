@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Générateur de Reels animés de Pegasus Assurances (vidéo verticale 1080 x 1920, MP4).
 
-Usage : python3 -I make_reels.py posts.json dossier_de_sortie [--covers-only] [--sheet planche.jpg]
+Usage : python3 -I make_reels.py posts.json dossier_de_sortie [--covers-only] [--sheet planche.jpg] [--noel | --sans-noel]
 
 posts.json : le même fichier que pour make_visuals.py, liste d'objets
 {"file", "tag", "headline", "sub", "cta", "note"}.
@@ -10,11 +10,15 @@ Pour chaque post "AAAA-MM-JJ-N.png", le script crée :
   - AAAA-MM-JJ-N-cover.jpg  : image de couverture (dernière image, 1080 x 1920)
 --covers-only : ne produit que les couvertures (test rapide de mise en page).
 --sheet       : enregistre une planche-contact des couvertures (à ouvrir pour vérifier les textes).
+Thème de Noël (flocons, guirlande lumineuse, boules suspendues, étoiles scintillantes) :
+  --noel / --sans-noel : forcent le thème pour tous les posts ; sinon le champ "noel" (true/false) d'un post décide ;
+  à défaut, le thème est automatique du 1er décembre au 6 janvier (date lue dans le nom du fichier, AAAA-MM-JJ-N.png).
 
 La page animée (reel/template.html) tourne dans Chromium (Playwright) avec Three.js pour la médaille 3D ;
 les images sont envoyées une à une à ffmpeg, qui écrit un seul fichier MP4 par post.
 Le script affiche « ATTENTION » si un texte est trop long : raccourcir ce texte et regénérer.
 """
+import datetime
 import functools
 import json
 import os
@@ -79,6 +83,20 @@ def ffmpeg_cmd(tmp_out):
             "-r", str(FPS), "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", tmp_out]
 
 
+def festive(post, stem, force):
+    """Thème de Noël : forcé par --noel / --sans-noel, sinon champ "noel" du post, sinon automatique
+    du 1er décembre au 6 janvier (date AAAA-MM-JJ lue dans le nom du fichier)."""
+    if force is not None:
+        return force
+    if "noel" in post:
+        return bool(post["noel"])
+    try:
+        d = datetime.date.fromisoformat(stem[:10])
+    except ValueError:
+        return False
+    return d.month == 12 or (d.month == 1 and d.day <= 6)
+
+
 def make_sheet(covers, out):
     from PIL import Image
     sc = 0.45
@@ -92,6 +110,7 @@ def make_sheet(covers, out):
 def main():
     args = sys.argv[1:]
     covers_only = "--covers-only" in args
+    force_noel = True if "--noel" in args else (False if "--sans-noel" in args else None)
     sheet_path = None
     if "--sheet" in args:
         i = args.index("--sheet")
@@ -102,7 +121,7 @@ def main():
         i = args.index("--frames")
         frames = [float(x) for x in args[i + 1].split(",")]
         del args[i:i + 2]
-    args = [a for a in args if a != "--covers-only"]
+    args = [a for a in args if a not in ("--covers-only", "--noel", "--sans-noel")]
     if len(args) < 2:
         raise SystemExit(__doc__)
     posts_file, out_dir = args[0], args[1]
@@ -132,9 +151,11 @@ def main():
             for post in posts:
                 stem = os.path.splitext(post["file"])[0]
                 try:
-                    info = page.evaluate("p => window.setup(p)", post)
-                    print("%s : %s | titre %d px sur %d ligne(s), sous-titre %d px sur %d ligne(s)"
-                          % (stem, info["mode"], info["headSize"], info["headLines"], info["subSize"], info["subLines"]))
+                    noel = festive(post, stem, force_noel)
+                    info = page.evaluate("p => window.setup(p)", dict(post, noel=noel))
+                    print("%s : %s | titre %d px sur %d ligne(s), sous-titre %d px sur %d ligne(s)%s"
+                          % (stem, info["mode"], info["headSize"], info["headLines"], info["subSize"], info["subLines"],
+                             " | thème de Noël" if noel else ""))
                     for w in info["warnings"]:
                         print("ATTENTION (%s) : %s" % (stem, w))
                     page.evaluate("t => window.renderFrame(t)", COVER_T)

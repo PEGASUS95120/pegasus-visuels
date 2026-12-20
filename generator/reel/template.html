@@ -45,6 +45,12 @@ html,body{margin:0;padding:0;background:#fcf9f3}
 #sheen{left:0;top:-20px;width:240px;height:290px;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.20),rgba(255,255,255,0));transform:translateX(-400px) skewX(-18deg)}
 #note{left:72px;top:1540px;font:26px/32px PReg;color:#767e92;white-space:nowrap;opacity:0}
 .sp{left:0;top:0;border-radius:50%;background:radial-gradient(circle,rgba(226,184,80,.95) 0%,rgba(226,184,80,0) 70%);opacity:0}
+/* thème de Noël (facultatif) : flocons derrière le texte, guirlande, boules et étoiles au premier plan */
+#snow,#xmas{left:0;top:0;width:1080px;height:1920px;pointer-events:none;display:none}
+#stars{left:0;top:0;width:1080px;height:1920px}
+#deco{left:0;top:0;width:1080px;height:320px;overflow:visible}
+.flake{position:absolute;left:0;top:0;opacity:0;will-change:transform}
+.flake.round{border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,1) 0%,rgba(208,222,240,.95) 40%,rgba(208,222,240,0) 72%)}
 </style>
 </head>
 <body>
@@ -63,6 +69,7 @@ html,body{margin:0;padding:0;background:#fcf9f3}
     <path id="sw1" d="M -60 1850 C 300 1805, 720 1865, 1140 1815" fill="none" stroke="url(#sg)" stroke-width="5" stroke-linecap="round"/>
   </svg>
   <div id="sparks"></div>
+  <div id="snow" class="abs"></div>
   <canvas id="medal" class="abs"></canvas>
   <div id="bar" class="abs"></div>
   <div id="pill" class="abs"></div>
@@ -79,6 +86,10 @@ html,body{margin:0;padding:0;background:#fcf9f3}
     <div id="sheen" class="abs"></div>
   </div>
   <div id="note" class="abs"></div>
+  <div id="xmas" class="abs">
+    <svg id="stars" class="abs" viewBox="0 0 1080 1920"></svg>
+    <svg id="deco" class="abs" viewBox="0 0 1080 320"></svg>
+  </div>
 </div>
 
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
@@ -232,12 +243,128 @@ scene.add(medal);
 await Promise.all(['200px PDisp', '36px PSemi', '48px PBold', '40px PMed', '26px PReg'].map(f => document.fonts.load(f)));
 await document.fonts.ready;
 
+// ---------- thème de Noël (facultatif, activé par post.noel) : flocons, guirlande lumineuse, boules suspendues, étoiles
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+let XMAS = false;
+const snowEls = [], bulbEls = [], baubleEls = [], starEls = [];
+const SNOW_M = 90, SNOW_SPAN = 1920 + 2 * SNOW_M;
+{
+  const r = rng(1224);
+  // flocons (derrière le texte) : cristaux et petits flocons ronds
+  const arm = 'M0 0 L0 -28 M0 -16 L-8 -24 M0 -16 L8 -24';
+  for (let i = 0; i < 28; i++) {
+    const size = 22 + r() * 34, col = i % 6 === 0 ? '#d3ab4c' : '#9db5cf';
+    const el = document.createElement('div'); el.className = 'flake';
+    let g = ''; for (let a = 0; a < 6; a++) g += `<path transform="rotate(${a * 60})" d="${arm}"/>`;
+    el.innerHTML = `<svg width="${size.toFixed(0)}" height="${size.toFixed(0)}" viewBox="-32 -32 64 64" fill="none" stroke-linecap="round"><g stroke="#ffffff" stroke-width="8" opacity=".85">${g}</g><g stroke="${col}" stroke-width="3.6">${g}</g></svg>`;
+    $('snow').appendChild(el);
+    snowEls.push({ el, x0: r() * 1080, y0: r() * SNOW_SPAN, v: 34 + size * 0.9 + r() * 14, amp: 10 + r() * 24, f: 0.10 + r() * 0.16, ph: r(), rot0: r() * 360, rs: (r() - 0.5) * 44, op: 0.62 + r() * 0.3 });
+  }
+  for (let i = 0; i < 40; i++) {
+    const size = 6 + r() * 11, el = document.createElement('div'); el.className = 'flake round';
+    el.style.width = el.style.height = size.toFixed(1) + 'px';
+    $('snow').appendChild(el);
+    snowEls.push({ el, x0: r() * 1080, y0: r() * SNOW_SPAN, v: 52 + size * 4 + r() * 20, amp: 8 + r() * 22, f: 0.12 + r() * 0.2, ph: r(), rot0: 0, rs: 0, op: 0.55 + r() * 0.35 });
+  }
+
+  // guirlande lumineuse et boules suspendues (haut de l'image, loin du texte)
+  const deco = $('deco'), defs = svgEl('defs', {}, deco);
+  const rgrad = (id, stops, extra) => {
+    const g = svgEl('radialGradient', Object.assign({ id }, extra || { cx: '.38', cy: '.32', r: '.78' }), defs);
+    stops.forEach(([o, c, a]) => svgEl('stop', { offset: o, 'stop-color': c, 'stop-opacity': a === undefined ? 1 : a }, g));
+  };
+  rgrad('xRed', [[0, '#ff9c96'], [.5, '#c4313a'], [1, '#7a0f18']]);
+  rgrad('xGold', [[0, '#fff3c2'], [.5, '#e2b850'], [1, '#a77a1f']]);
+  rgrad('xGreen', [[0, '#9ad9b0'], [.5, '#2f7d55'], [1, '#17452d']]);
+  rgrad('xWarm', [[0, '#ffffff'], [.5, '#ffeebb'], [1, '#efc65c']]);
+  const halo = (id, c) => rgrad(id, [[0, c, .65], [1, c, 0]], { cx: '.5', cy: '.5', r: '.5' });
+  halo('hRed', '#ff5a5a'); halo('hGold', '#ffc94d'); halo('hGreen', '#59d38a'); halo('hWarm', '#ffe9a8');
+  const SW = [[[-10, 30], [170, 128], [360, 38]], [[360, 38], [540, 128], [720, 38]], [[720, 38], [900, 128], [1090, 30]]];
+  const bz = (s, u) => {
+    const [p0, p1, p2] = SW[s], a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, c = u * u;
+    return [a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1]];
+  };
+  const gG = svgEl('g', { id: 'decoG' }, deco);
+  svgEl('path', { d: 'M -10 30 Q 170 128 360 38 Q 540 128 720 38 Q 900 128 1090 30', fill: 'none', stroke: '#35503f', 'stroke-width': 3.4, 'stroke-linecap': 'round' }, gG);
+  const BC = [['xGold', 'hGold'], ['xRed', 'hRed'], ['xWarm', 'hWarm'], ['xGreen', 'hGreen']];
+  let bi = 0;
+  for (let s = 0; s < 3; s++) for (let k = 1; k <= 5; k++, bi++) {
+    const [x, y] = bz(s, k / 6), [fill, hal] = BC[bi % 4];
+    const g = svgEl('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, gG);
+    const h = svgEl('circle', { cx: 0, cy: 21, r: 28, fill: `url(#${hal})`, opacity: 0 }, g);
+    svgEl('rect', { x: -4.5, y: -1, width: 9, height: 10, rx: 2, fill: '#3a4a40' }, g);
+    const b = svgEl('ellipse', { cx: 0, cy: 21, rx: 9.5, ry: 13, fill: `url(#${fill})` }, g);
+    bulbEls.push({ h, b, ph: (bi * 0.37) % 1 });
+  }
+  [[0, 60, 'xRed', 27], [1, 42, 'xGold', 25], [2, 68, 'xGreen', 27]].forEach(([s, len, fill, R], i) => {
+    const [ax, ay] = bz(s, 0.5), cy = ay + len + R + 6;
+    const g = svgEl('g', {}, gG);
+    svgEl('line', { x1: ax, y1: ay, x2: ax, y2: ay + len, stroke: '#b8913a', 'stroke-width': 2.4 }, g);
+    svgEl('rect', { x: ax - 7, y: ay + len - 2, width: 14, height: 11, rx: 3, fill: '#d6ad45' }, g);
+    svgEl('circle', { cx: ax, cy, r: R, fill: `url(#${fill})` }, g);
+    svgEl('path', { d: `M ${ax - R * .8} ${cy - R * .18} Q ${ax} ${cy + R * .42} ${ax + R * .8} ${cy - R * .18}`, fill: 'none', stroke: 'rgba(255,255,255,.38)', 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+    svgEl('ellipse', { cx: ax - R * .36, cy: cy - R * .4, rx: R * .2, ry: R * .12, fill: 'rgba(255,255,255,.75)', transform: `rotate(-35 ${ax - R * .36} ${cy - R * .4})` }, g);
+    baubleEls.push({ g, ax, ay, ph: i * 0.31, T: 2.7 + i * 0.35 });
+  });
+
+  // étoiles scintillantes (dans les zones libres)
+  const sdefs = svgEl('defs', {}, $('stars'));
+  const sgr = svgEl('radialGradient', { id: 'xStar', cx: '.5', cy: '.5', r: '.5' }, sdefs);
+  svgEl('stop', { offset: 0, 'stop-color': '#fffaf0' }, sgr); svgEl('stop', { offset: .45, 'stop-color': '#f5d77c' }, sgr); svgEl('stop', { offset: 1, 'stop-color': '#d8a93a' }, sgr);
+  const STAR = 'M0 -1 C.1 -.3 .3 -.1 1 0 C.3 .1 .1 .3 0 1 C-.1 .3 -.3 .1 -1 0 C-.3 -.1 -.1 -.3 0 -1 Z';
+  [[110, 226, 15], [330, 242, 12], [606, 236, 14], [1010, 246, 16], [650, 292, 22], [948, 572, 24], [1024, 690, 12], [1000, 930, 14], [1032, 1140, 11],
+   [120, 1690, 15], [430, 1752, 12], [700, 1690, 14], [960, 1778, 16]].forEach(([x, y, size], i) => {
+    const g = svgEl('path', { d: STAR, fill: 'url(#xStar)' }, $('stars'));
+    starEls.push({ g, x, y, size, ph: (i * 0.173) % 1, T: 2.4 + (i % 5) * 0.45 });
+  });
+}
+function xmasFrame(t) {
+  const fin = prog(t, 0.3, 1.6);
+  for (const f of snowEls) {
+    const y = (((f.y0 + f.v * t) % SNOW_SPAN) + SNOW_SPAN) % SNOW_SPAN - SNOW_M;
+    const x = f.x0 + f.amp * Math.sin(2 * Math.PI * (f.f * t + f.ph));
+    f.el.style.opacity = (f.op * fin).toFixed(3);
+    f.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(f.rot0 + f.rs * t).toFixed(1)}deg)`;
+  }
+  // guirlande : descente depuis le haut, puis scintillement doux (environ 0,8 Hz)
+  const gp = eOut3(prog(t, 0.2, 1.1));
+  $('decoG').setAttribute('transform', `translate(0 ${(-150 * (1 - gp)).toFixed(1)})`);
+  $('decoG').setAttribute('opacity', clamp(gp * 1.6).toFixed(3));
+  for (const b of bulbEls) {
+    const k = 0.55 + 0.45 * Math.sin(2 * Math.PI * (t * 0.8 + b.ph));
+    b.h.setAttribute('opacity', (0.15 + 0.85 * k * gp).toFixed(3));
+    b.b.setAttribute('opacity', (0.78 + 0.22 * k).toFixed(3));
+  }
+  const sway = prog(t, 0.9, 1.7);
+  for (const b of baubleEls) {
+    const a = 7 * sway * Math.sin(2 * Math.PI * (t - 0.9) / b.T + b.ph * 6.28);
+    b.g.setAttribute('transform', `rotate(${a.toFixed(2)} ${b.ax.toFixed(1)} ${b.ay.toFixed(1)})`);
+  }
+  const sf = prog(t, 0.8, 1.6);
+  for (const s of starEls) {
+    const w = Math.pow(Math.max(0, Math.sin(2 * Math.PI * (t / s.T + s.ph))), 1.6);
+    const sc = Math.max(0.001, s.size * (0.12 + 0.88 * w) * sf);
+    s.g.setAttribute('transform', `translate(${s.x} ${s.y}) rotate(${(12 * Math.sin(t + s.ph * 6)).toFixed(1)}) scale(${sc.toFixed(2)})`);
+  }
+}
+function setXmas(on) {
+  XMAS = !!on;
+  for (const id of ['snow', 'xmas']) $(id).style.display = XMAS ? 'block' : 'none';
+}
+
 // ---------- mise en page d'un post
 let S = null;
 const TOP = 640, BOTTOM = 1232;       // zone de flux : sous la médaille, au-dessus de l'encadré d'appel à l'action
 
 window.setup = async function (post) {
   await document.fonts.ready;
+  setXmas(post.noel);
   const warn = [];
   const tag = typo(post.tag || '').toUpperCase();
   const headT = typo(post.headline || '').trim();
@@ -420,6 +547,9 @@ window.renderFrame = function (t) {
     p.el.style.opacity = (0.75 * env * tw * appear).toFixed(3);
     p.el.style.transform = `translate(${(p.x + 14 * Math.sin(2 * Math.PI * (t / 6 + p.ph))).toFixed(1)}px,${y.toFixed(1)}px)`;
   });
+
+  // thème de Noël : flocons, guirlande, boules, étoiles
+  if (XMAS) xmasFrame(t);
 };
 window.READY = true;
 </script>
